@@ -23,26 +23,35 @@ func main() {
 		os.Exit(1)
 	}
 
-	conn, err := l.Accept()
-	if err != nil {
-		fmt.Println("Error accepting connection: ", err.Error())
-		os.Exit(1)
+	for {
+		conn, err := l.Accept()
+
+		if err != nil {
+			fmt.Println("Error accepting connection: ", err.Error())
+			os.Exit(1)
+		}
+		defer conn.Close()
+
+		// io.Copy(os.Stdout, conn)
+
+		scanner := bufio.NewScanner(conn)
+
+		for scanner.Scan() {
+			text := scanner.Text()
+			fmt.Println(text)
+
+			if text == "ping" {
+				HandlePing(conn)
+			}
+		}
+
 	}
 
-	fmt.Println(conn)
-	reader := bufio.NewReader(conn)
-	text, err := reader.ReadString('\n')
-	if err != nil {
-		fmt.Println("Failed to read")
-		os.Exit(1)
-	}
-	fmt.Println(text)
+}
+
+func HandlePing(conn net.Conn) {
 
 	response := "+PONG\r\n"
 
-	writer := bufio.NewWriter(conn)
-
-	writer.WriteString(response)
-	writer.Flush()
-
+	conn.Write([]byte(response))
 }
