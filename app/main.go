@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strings"
 )
 
 // Ensures gofmt doesn't remove the "net" and "os" imports in stage 1 (feel free to remove this!)
@@ -40,7 +41,7 @@ func main() {
 			text := scanner.Text()
 			fmt.Println(text)
 
-			if text == "ping" {
+			if strings.ToLower(text) == "ping" {
 				HandlePing(conn)
 			}
 		}
@@ -53,5 +54,10 @@ func HandlePing(conn net.Conn) {
 
 	response := "+PONG\r\n"
 
-	conn.Write([]byte(response))
+	_, err := conn.Write([]byte(response))
+	if err != nil {
+		fmt.Println("fuck, can't write")
+		os.Exit(1)
+	}
+
 }
