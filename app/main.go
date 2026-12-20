@@ -31,23 +31,28 @@ func main() {
 			fmt.Println("Error accepting connection: ", err.Error())
 			os.Exit(1)
 		}
-		defer conn.Close()
 
-		// io.Copy(os.Stdout, conn)
-
-		scanner := bufio.NewScanner(conn)
-
-		for scanner.Scan() {
-			text := scanner.Text()
-			fmt.Println(text)
-
-			if strings.ToLower(text) == "ping" {
-				HandlePing(conn)
-			}
-		}
+		go HandleConnection(conn)
 
 	}
 
+}
+
+func HandleConnection(conn net.Conn) {
+	defer conn.Close()
+
+	// io.Copy(os.Stdout, conn)
+
+	scanner := bufio.NewScanner(conn)
+
+	for scanner.Scan() {
+		text := scanner.Text()
+		fmt.Println(text)
+
+		if strings.ToLower(text) == "ping" {
+			HandlePing(conn)
+		}
+	}
 }
 
 func HandlePing(conn net.Conn) {
