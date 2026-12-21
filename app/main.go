@@ -1,11 +1,9 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"net"
 	"os"
-	"strings"
 )
 
 // Ensures gofmt doesn't remove the "net" and "os" imports in stage 1 (feel free to remove this!)
@@ -42,27 +40,15 @@ func HandleConnection(conn net.Conn) {
 	defer conn.Close()
 
 	// io.Copy(os.Stdout, conn)
+	r := NewResp(conn)
+	val, err := r.Read()
+	writer := NewRespWriter(conn)
 
-	scanner := bufio.NewScanner(conn)
-
-	for scanner.Scan() {
-		text := scanner.Text()
-		fmt.Println(text)
-
-		if strings.ToLower(text) == "ping" {
-			HandlePing(conn)
-		}
-	}
-}
-
-func HandlePing(conn net.Conn) {
-
-	response := "+PONG\r\n"
-
-	_, err := conn.Write([]byte(response))
 	if err != nil {
-		fmt.Println("fuck, can't write")
-		os.Exit(1)
+		writer.Write(value{Type: ERROR, Str: err.Error()})
+		return
 	}
 
+	resp := ExecuteCommand(val)
+	writer.Write(resp)
 }
