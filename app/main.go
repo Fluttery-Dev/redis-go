@@ -41,14 +41,18 @@ func HandleConnection(conn net.Conn) {
 
 	// io.Copy(os.Stdout, conn)
 	r := NewResp(conn)
-	val, err := r.Read()
 	writer := NewRespWriter(conn)
 
-	if err != nil {
-		writer.Write(value{Type: ERROR, Str: err.Error()})
-		return
-	}
+	for {
 
-	resp := ExecuteCommand(val)
-	writer.Write(resp)
+		val, err := r.Read()
+
+		if err != nil {
+			writer.Write(value{Type: ERROR, Str: err.Error()})
+			return
+		}
+
+		resp := ExecuteCommand(val)
+		writer.Write(resp)
+	}
 }
