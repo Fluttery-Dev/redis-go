@@ -51,12 +51,13 @@ func HandleGet(args []value) value {
 	key := args[0].Bulk
 
 	dataRWMutex.RLock()
-	if val, ok := data[key]; ok {
-		return value{Type: BULK, Bulk: val}
-	}
+	val, ok := data[key]
 	dataRWMutex.RUnlock()
 
-	return value{Type: STRING, Str: "Key does not exist"}
+	if ok {
+		return value{Type: BULK, Bulk: val}
+	}
+	return value{Type: BULK, IsNull: true}
 }
 
 var handlers = map[string]CommandHandler{
