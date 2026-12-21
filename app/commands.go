@@ -40,7 +40,7 @@ func HandleSet(args []value) value {
 	data[key] = val
 	dataRWMutex.Unlock()
 
-	return value{Type: STRING, Str: "Ok"}
+	return value{Type: STRING, Str: "OK"}
 }
 
 func HandleGet(args []value) value {
