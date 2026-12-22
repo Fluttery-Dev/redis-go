@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -104,11 +105,22 @@ func (r *Resp) ReadBulk() (val value, err error) {
 		return val, nil
 	}
 
+	if n < (-1) || n > (512*1024*1024) {
+		return value{}, errors.New("ERR Protocol error: invalid bulk length")
+	}
+
 	bulk := make([]byte, n)
 
-	r.reader.Read(bulk)
+	_, err = io.ReadFull(r.reader, bulk)
+	if err != nil {
+		return val, err
+	}
+
 	val.Bulk = string(bulk)
-	r.ReadLine()
+	_, err = r.ReadLine()
+	if err != nil {
+		return val, err
+	}
 	return val, nil
 }
 
@@ -126,6 +138,10 @@ func (r *Resp) ReadArray() (val value, err error) {
 		return val, nil
 	}
 
+	if n < (-1) || n > (512*1024*1024) {
+		return value{}, errors.New("ERR Protocol error: invalid multibulk length")
+	}
+
 	val.Array = make([]value, n)
 
 	for i := int64(0); i < n; i++ {
@@ -141,7 +157,7 @@ func (r *Resp) ReadArray() (val value, err error) {
 	return val, nil
 }
 
-//////////// meathods for value object
+//////////// methods for value object
 
 func (v *value) Marshall() (bytes []byte) {
 

@@ -15,7 +15,7 @@ type Data struct {
 }
 
 var data = map[string]Data{}
-var dataRWMutex sync.RWMutex
+var dataMutex sync.Mutex
 
 func HandlePing(args []value) value {
 	return value{Type: STRING, Str: "PONG"}
@@ -46,6 +46,11 @@ func HandleSet(args []value) value {
 	mapVal := Data{value: val}
 
 	if len(args) > 2 {
+
+		if len(args) == 3 {
+			return value{Type: ERROR, Str: "Need the expiration time"}
+		}
+
 		exptype := strings.ToUpper(args[2].Bulk)
 		ttl, err := strconv.Atoi(args[3].Bulk)
 
@@ -60,9 +65,7 @@ func HandleSet(args []value) value {
 		mapVal.exp = time.Now().Add(time.Millisecond * time.Duration(ttl))
 	}
 
-	dataRWMutex.Lock()
 	data[key] = mapVal
-	dataRWMutex.Unlock()
 
 	return value{Type: STRING, Str: "OK"}
 }
@@ -74,14 +77,13 @@ func HandleGet(args []value) value {
 
 	key := args[0].Bulk
 
-	dataRWMutex.RLock()
 	mapVal, ok := data[key]
-	dataRWMutex.RUnlock()
 
-	if !ok || (!mapVal.exp.IsZero() && mapVal.exp.Before(time.Now())) {
+	if !ok || !mapVal.exp.IsZero() && mapVal.exp.Before(time.Now()) {
 		delete(data, key)
 		return value{Type: BULK, IsNull: true}
 	}
+
 	return value{Type: BULK, Bulk: mapVal.value}
 }
 
@@ -101,6 +103,8 @@ func ExecuteCommand(val value) value {
 	command := strings.ToUpper(val.Array[0].Bulk)
 
 	if handler, ok := handlers[command]; ok {
+		dataMutex.Lock()
+		defer dataMutex.Unlock()
 		return handler(val.Array[1:])
 	}
 	return value{Type: ERROR, Str: "Invalid Command"}

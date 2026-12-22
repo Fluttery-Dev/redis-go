@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 )
@@ -27,7 +29,7 @@ func main() {
 
 		if err != nil {
 			fmt.Println("Error accepting connection: ", err.Error())
-			os.Exit(1)
+			continue
 		}
 
 		go HandleConnection(conn)
@@ -47,6 +49,9 @@ func HandleConnection(conn net.Conn) {
 
 		val, err := r.Read()
 
+		if errors.Is(err, io.EOF) {
+			return
+		}
 		if err != nil {
 			writer.Write(value{Type: ERROR, Str: err.Error()})
 			return
