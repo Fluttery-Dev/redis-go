@@ -138,7 +138,7 @@ func (r *Resp) ReadArray() (val value, err error) {
 		return val, nil
 	}
 
-	if n < (-1) || n > (512*1024*1024) {
+	if n < (-1) || n > (1024*1024) {
 		return value{}, errors.New("ERR Protocol error: invalid multibulk length")
 	}
 
